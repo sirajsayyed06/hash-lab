@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hash Lab — Generate & Crack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+<style>
+  :root{
+    --bg: #0F1B1E;
+    --panel: #16262A;
+    --panel-raised: #1D3236;
+    --line: rgba(232,227,211,0.09);
+    --ink: #E8E3D3;
+    --ink-dim: #9FB2AE;
+    --amber: #E8A33D;
+    --amber-dim: rgba(232,163,61,0.35);
+    --alert: #C4544A;
+    --alert-dim: rgba(196,84,74,0.35);
+    --cool: #5FA8A0;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 1px 1px, rgba(232,227,211,0.055) 1px, transparent 0) 0 0/22px 22px,
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    min-height:100vh;
+    padding:32px 20px 60px;
+  }
+  .app{max-width:880px;margin:0 auto;}
+
+  /* ---- Hero ---- */
+  .hero{padding:8px 4px 28px;border-bottom:1px solid var(--line);margin-bottom:24px;}
+  .hero-mark{
+    font-family:var(--mono);font-weight:700;letter-spacing:0.18em;
+    color:var(--amber);font-size:12px;text-transform:uppercase;margin-bottom:14px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .hero-mark::before{content:"";width:8px;height:8px;background:var(--amber);display:inline-block;box-shadow:0 0 8px var(--amber);}
+  .hero h1{
+    font-family:var(--mono);font-weight:800;font-size:clamp(26px,4vw,38px);
+    margin:0 0 12px;letter-spacing:-0.01em;color:var(--ink);
+  }
+  .hero p{max-width:56ch;color:var(--ink-dim);margin:0;font-size:15px;}
+
+  /* ---- Tabs ---- */
+  .tabs{display:flex;gap:2px;margin-bottom:20px;border:1px solid var(--line);width:fit-content;border-radius:3px;overflow:hidden;}
+  .tab{
+    font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:0.04em;
+    background:var(--panel);color:var(--ink-dim);border:none;padding:10px 22px;
+    cursor:pointer;transition:background .15s,color .15s;text-transform:uppercase;
+  }
+  .tab.active{background:var(--amber);color:#1a1206;}
+  .tab:not(.active):hover{background:var(--panel-raised);color:var(--ink);}
+
+  .panel{display:none;}
+  .panel.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:4px;
+    padding:20px 22px;margin-bottom:16px;
+  }
+  .card h2{
+    font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:0.12em;
+    color:var(--ink-dim);margin:0 0 14px;font-weight:600;
+  }
+  label{font-size:13px;color:var(--ink-dim);display:block;margin-bottom:6px;}
+  textarea, input[type=text], select, input[type=number]{
+    width:100%;background:var(--panel-raised);border:1px solid var(--line);color:var(--ink);
+    font-family:var(--mono);font-size:14px;padding:10px 12px;border-radius:3px;
+    outline:none;transition:border-color .15s;
+  }
+  textarea:focus, input:focus, select:focus{border-color:var(--amber-dim);}
+  textarea{resize:vertical;min-height:70px;}
+
+  .digest-row{
+    display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);
+  }
+  .digest-row:last-child{border-bottom:none;}
+  .digest-label{
+    font-family:var(--mono);font-size:11px;font-weight:700;color:var(--amber);
+    width:88px;flex-shrink:0;letter-spacing:0.04em;
+  }
+  .digest-value{
+    font-family:var(--mono);font-size:12.5px;color:var(--ink);word-break:break-all;flex:1;
+  }
+  .copy-btn{
+    flex-shrink:0;background:none;border:1px solid var(--line);color:var(--ink-dim);
+    font-family:var(--mono);font-size:10px;padding:5px 9px;border-radius:3px;cursor:pointer;
+    text-transform:uppercase;letter-spacing:0.05em;transition:all .15s;
+  }
+  .copy-btn:hover{border-color:var(--amber);color:var(--amber);}
+
+  /* ---- Avalanche visualizer ---- */
+  .avalanche-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+  .avalanche-stat{font-family:var(--mono);font-size:12px;color:var(--cool);}
+  .avalanche-stat b{color:var(--amber);font-size:15px;}
+  .bitgrid{display:grid;grid-template-columns:repeat(32,1fr);gap:2px;margin-bottom:6px;}
+  .bit{aspect-ratio:1;border-radius:1px;background:rgba(232,227,211,0.08);}
+  .bit.on{background:var(--cool);}
+  .bit.diff{background:var(--alert);box-shadow:0 0 4px var(--alert);}
+  .bitgrid-label{font-family:var(--mono);font-size:10px;color:var(--ink-dim);margin:10px 0 4px;letter-spacing:0.05em;text-transform:uppercase;}
+
+  /* ---- Buttons ---- */
+  .btn{
+    font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:0.03em;
+    background:var(--amber);color:#1a1206;border:none;padding:11px 20px;border-radius:3px;
+    cursor:pointer;text-transform:uppercase;transition:filter .15s;
+  }
+  .btn:hover{filter:brightness(1.08);}
+  .btn:disabled{background:var(--panel-raised);color:var(--ink-dim);cursor:not-allowed;}
+  .btn.stop{background:var(--alert);color:#1a0808;}
+  .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink-dim);}
+  .btn.ghost:hover{border-color:var(--amber);color:var(--amber);}
+
+  .row{display:flex;gap:12px;flex-wrap:wrap;}
+  .row > div{flex:1;min-width:140px;}
+
+  .chip-group{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{
+    font-family:var(--mono);font-size:12px;padding:8px 14px;border:1px solid var(--line);
+    border-radius:20px;cursor:pointer;color:var(--ink-dim);background:var(--panel-raised);
+    transition:all .15s;user-select:none;
+  }
+  .chip.on{border-color:var(--amber);color:var(--amber);background:rgba(232,163,61,0.08);}
+
+  .progress-wrap{margin-top:14px;}
+  .progress-bar{height:6px;background:var(--panel-raised);border-radius:3px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--amber);width:0%;transition:width .1s linear;}
+  .stats-line{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:8px;}
+
+  .result{
+    margin-top:14px;padding:14px 16px;border-radius:4px;font-family:var(--mono);font-size:13px;
+    border:1px solid var(--line);display:none;
+  }
+  .result.show{display:block;}
+  .result.found{border-color:var(--cool);background:rgba(95,168,160,0.08);color:var(--cool);}
+  .result.notfound{border-color:var(--alert);background:rgba(196,84,74,0.08);color:var(--alert);}
+  .result.searching{border-color:var(--amber-dim);color:var(--amber);}
+
+  footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--ink-dim);}
+  footer code{font-family:var(--mono);background:var(--panel);padding:2px 5px;border-radius:2px;}
+
+  input[type=file]{font-family:var(--sans);font-size:12px;color:var(--ink-dim);}
+  input[type=range]{width:100%;accent-color:var(--amber);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="hero">
+    <div class="hero-mark">Hash Lab</div>
+    <h1>One string. Many fingerprints.</h1>
+    <p>Generate cryptographic digests and see how a single flipped character scrambles the output — then try cracking a hash yourself with a dictionary or brute-force search, entirely in your browser.</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="generate">Generate</button>
+    <button class="tab" data-tab="crack">Crack</button>
+  </div>
+
+  <!-- ================= GENERATE ================= -->
+  <section id="panel-generate" class="panel active">
+    <div class="card">
+      <h2>Input</h2>
+      <textarea id="genInput" placeholder="Type or paste text to hash…">hello world</textarea>
+    </div>
+
+    <div class="card">
+      <h2>Digests</h2>
+      <div id="digestList"></div>
+    </div>
+
+    <div class="card">
+      <div class="avalanche-head">
+        <h2 style="margin:0;">Avalanche effect (SHA-256)</h2>
+        <div class="avalanche-stat"><b id="diffPct">--</b> of bits changed by flipping one character</div>
+      </div>
+      <div class="bitgrid-label">Original text</div>
+      <div class="bitgrid" id="bitsA"></div>
+      <div class="bitgrid-label">Last character flipped</div>
+      <div class="bitgrid" id="bitsB"></div>
+      <div class="bitgrid-label">Bits that differ</div>
+      <div class="bitgrid" id="bitsDiff"></div>
+    </div>
+  </section>
+
+  <!-- ================= CRACK ================= -->
+  <section id="panel-crack" class="panel">
+    <div class="card">
+      <h2>Target hash</h2>
+      <div class="row">
+        <div style="flex:2;">
+          <label for="hashInput">Hex digest to crack</label>
+          <input type="text" id="hashInput" placeholder="e.g. 5d41402abc4b2a76b9719d911017c592" spellcheck="false">
+        </div>
+        <div>
+          <label for="algoSelect">Algorithm</label>
+          <select id="algoSelect">
+            <option value="MD5">MD5</option>
+            <option value="SHA1">SHA-1</option>
+            <option value="SHA256" selected>SHA-256</option>
+            <option value="SHA512">SHA-512</option>
+            <option value="SHA3-256">SHA3-256</option>
+            <option value="RIPEMD160">RIPEMD160</option>
+          </select>
+        </div>
+      </div>
+      <div id="algoHint" style="font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Method</h2>
+      <div class="chip-group" id="methodChips">
+        <div class="chip on" data-method="dictionary">Dictionary</div>
+        <div class="chip on" data-method="bruteforce">Brute force</div>
+      </div>
+
+      <div id="dictConfig" style="margin-top:18px;">
+        <label>Wordlist</label>
+        <div class="chip-group" style="margin-bottom:10px;">
+          <div class="chip on" data-wl="builtin">Built-in common passwords (~500)</div>
+          <div class="chip" data-wl="custom">Paste / upload my own</div>
+        </div>
+        <div id="customWlBox" style="display:none;">
+          <textarea id="customWl" placeholder="One candidate per line…" style="min-height:80px;"></textarea>
+          <input type="file" id="wlFile" accept=".txt" style="margin-top:8px;">
+        </div>
+      </div>
+
+      <div id="bfConfig" style="margin-top:18px;">
+        <label>Character set</label>
+        <div class="chip-group" style="margin-bottom:12px;">
+          <div class="chip on" data-cs="lower">a-z</div>
+          <div class="chip" data-cs="upper">A-Z</div>
+          <div class="chip on" data-cs="digits">0-9</div>
+          <div class="chip" data-cs="symbols">!@#$…</div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="minLen">Min length: <span id="minLenVal">1</span></label>
+            <input type="range" id="minLen" min="1" max="7" value="1">
+          </div>
+          <div>
+            <label for="maxLen">Max length: <span id="maxLenVal">4</span></label>
+            <input type="range" id="maxLen" min="1" max="7" value="4">
+          </div>
+        </div>
+        <div id="comboEstimate" style="font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="align-items:center;">
+        <button class="btn" id="startBtn">Start cracking</button>
+        <button class="btn stop" id="stopBtn" style="display:none;">Stop</button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="stats-line">
+          <span id="attemptsStat">0 attempts</span>
+          <span id="rateStat">0/s</span>
+          <span id="elapsedStat">0.0s</span>
+        </div>
+      </div>
+      <div class="result" id="resultBox"></div>
+    </div>
+  </section>
+
+  <footer>
+    Everything runs locally in your browser — no hash or wordlist is sent anywhere. Built for learning how digests and password-cracking speed actually work; use it only on hashes you own or have permission to test. Digest engine: <code>crypto-js</code>.
+  </footer>
+</div>
+
+<script>
+// ---------- Shared hashing ----------
+const ALGOS = {
+  MD5: t => CryptoJS.MD5(t),
+  SHA1: t => CryptoJS.SHA1(t),
+  SHA256: t => CryptoJS.SHA256(t),
+  SHA512: t => CryptoJS.SHA512(t),
+  'SHA3-256': t => CryptoJS.SHA3(t, { outputLength: 256 }),
+  RIPEMD160: t => CryptoJS.RIPEMD160(t),
+};
+function hashHex(algo, text){ return ALGOS[algo](text).toString(CryptoJS.enc.Hex); }
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-'+tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- Generate panel ----------
+const genInput = document.getElementById('genInput');
+const digestList = document.getElementById('digestList');
+const bitsA = document.getElementById('bitsA');
+const bitsB = document.getElementById('bitsB');
+const bitsDiff = document.getElementById('bitsDiff');
+const diffPct = document.getElementById('diffPct');
+
+function hexToBits(hex){
+  return hex.split('').map(c => parseInt(c,16).toString(2).padStart(4,'0')).join('').split('').map(Number);
+}
+function renderBits(container, bits, diffAgainst){
+  container.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  bits.forEach((b,i)=>{
+    const d = document.createElement('div');
+    let cls = 'bit';
+    if(diffAgainst){
+      if(bits[i] !== diffAgainst[i]) cls += ' diff';
+    } else if(b===1){ cls += ' on'; }
+    d.className = cls;
+    frag.appendChild(d);
+  });
+  container.appendChild(frag);
+}
+function flipLastChar(str){
+  if(str.length===0) return '!';
+  const codes = str.split('').map(c=>c.charCodeAt(0));
+  const last = codes[codes.length-1];
+  codes[codes.length-1] = last ^ 1; // flip lowest bit -> different char
+  return codes.map(c=>String.fromCharCode(c)).join('');
+}
+
+function updateGenerate(){
+  const text = genInput.value;
+  digestList.innerHTML = '';
+  Object.keys(ALGOS).forEach(algo=>{
+    const hex = hashHex(algo, text);
+    const row = document.createElement('div');
+    row.className = 'digest-row';
+    row.innerHTML = `
+      <div class="digest-label">${algo}</div>
+      <div class="digest-value">${hex}</div>
+      <button class="copy-btn">Copy</button>
+    `;
+    row.querySelector('.copy-btn').addEventListener('click', (e)=>{
+      navigator.clipboard.writeText(hex);
+      e.target.textContent = 'Copied';
+      setTimeout(()=>e.target.textContent='Copy', 1200);
+    });
+    digestList.appendChild(row);
+  });
+
+  const hexA = hashHex('SHA256', text);
+  const hexB = hashHex('SHA256', flipLastChar(text));
+  const bA = hexToBits(hexA);
+  const bB = hexToBits(hexB);
+  const diffCount = bA.filter((v,i)=>v!==bB[i]).length;
+  renderBits(bitsA, bA);
+  renderBits(bitsB, bB);
+  renderBits(bitsDiff, bA, bB);
+  diffPct.textContent = `${diffCount}/${bA.length} (${Math.round(diffCount/bA.length*100)}%)`;
+}
+genInput.addEventListener('input', updateGenerate);
+updateGenerate();
+
+// ---------- Crack panel ----------
+const algoSelect = document.getElementById('algoSelect');
+const hashInput = document.getElementById('hashInput');
+const algoHint = document.getElementById('algoHint');
+const LEN_HINTS = {32:'MD5', 40:'SHA-1 or RIPEMD160', 64:'SHA-256 or SHA3-256', 128:'SHA-512'};
+function updateAlgoHint(){
+  const len = hashInput.value.trim().length;
+  algoHint.textContent = LEN_HINTS[len] ? `Looks like ${LEN_HINTS[len]} (${len} hex chars)` : (len ? `${len} hex chars` : '');
+}
+hashInput.addEventListener('input', updateAlgoHint);
+
+const methods = { dictionary:true, bruteforce:true };
+document.querySelectorAll('#methodChips .chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    chip.classList.toggle('on');
+    methods[chip.dataset.method] = chip.classList.contains('on');
+    document.getElementById('dictConfig').style.display = methods.dictionary ? 'block':'none';
+    document.getElementById('bfConfig').style.display = methods.bruteforce ? 'block':'none';
+  });
+});
+
+let wlMode = 'builtin';
+document.querySelectorAll('[data-wl]').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    document.querySelectorAll('[data-wl]').forEach(c=>c.classList.remove('on'));
+    chip.classList.add('on');
+    wlMode = chip.dataset.wl;
+    document.getElementById('customWlBox').style.display = wlMode==='custom' ? 'block':'none';
+  });
+});
+document.getElementById('wlFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=> document.getElementById('customWl').value = reader.result;
+  reader.readAsText(file);
+});
+
+const charsets = { lower:true, upper:false, digits:true, symbols:false };
+const CS_CHARS = {
+  lower:'abcdefghijklmnopqrstuvwxyz',
+  upper:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  digits:'0123456789',
+  symbols:'!@#$%^&*_-+='
+};
+document.querySelectorAll('[data-cs]').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    chip.classList.toggle('on');
+    charsets[chip.dataset.cs] = chip.classList.contains('on');
+    updateComboEstimate();
+  });
+});
+
+const minLen = document.getElementById('minLen');
+const maxLen = document.getElementById('maxLen');
+const minLenVal = document.getElementById('minLenVal');
+const maxLenVal = document.getElementById('maxLenVal');
+function updateComboEstimate(){
+  minLenVal.textContent = minLen.value;
+  maxLenVal.textContent = maxLen.value;
+  if(parseInt(minLen.value) > parseInt(maxLen.value)) maxLen.value = minLen.value;
+  const charCount = Object.keys(charsets).filter(k=>charsets[k]).reduce((a,k)=>a+CS_CHARS[k].length,0) || 1;
+  let total = 0;
+  for(let l=parseInt(minLen.value); l<=parseInt(maxLen.value); l++) total += Math.pow(charCount, l);
+  document.getElementById('comboEstimate').textContent =
+    `~${total.toLocaleString()} combinations to try across lengths ${minLen.value}–${maxLen.value} (charset size ${charCount})`;
+}
+[minLen, maxLen].forEach(el=>el.addEventListener('input', updateComboEstimate));
+updateComboEstimate();
+
+// ---------- Cracking engine ----------
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+const progressFill = document.getElementById('progressFill');
+const attemptsStat = document.getElementById('attemptsStat');
+const rateStat = document.getElementById('rateStat');
+const elapsedStat = document.getElementById('elapsedStat');
+const resultBox = document.getElementById('resultBox');
+
+let stopFlag = false;
+
+function showResult(cls, html){
+  resultBox.className = 'result show ' + cls;
+  resultBox.innerHTML = html;
+}
+
+function builtinWordlist(){
+  return BUILTIN_WORDS;
+}
+
+async function runCrack(){
+  const target = hashInput.value.trim().toLowerCase();
+  const algo = algoSelect.value;
+  if(!target){ showResult('notfound', 'Enter a hash to crack.'); return; }
+
+  stopFlag = false;
+  startBtn.style.display = 'none';
+  stopBtn.style.display = 'inline-block';
+  progressFill.style.width = '0%';
+  showResult('searching', 'Searching…');
+
+  const startTime = performance.now();
+  let attempts = 0;
+  let found = null;
+
+  function tick(){
+    const elapsed = (performance.now()-startTime)/1000;
+    attemptsStat.textContent = `${attempts.toLocaleString()} attempts`;
+    rateStat.textContent = `${Math.round(attempts/Math.max(elapsed,0.001)).toLocaleString()}/s`;
+    elapsedStat.textContent = `${elapsed.toFixed(1)}s`;
+  }
+
+  // ---- Dictionary phase ----
+  if(methods.dictionary && !found){
+    let words = wlMode==='builtin' ? builtinWordlist() : document.getElementById('customWl').value.split('\n').map(w=>w.trim()).filter(Boolean);
+    const CHUNK = 500;
+    for(let i=0; i<words.length && !stopFlag && !found; i+=CHUNK){
+      const chunk = words.slice(i, i+CHUNK);
+      for(const w of chunk){
+        attempts++;
+        if(hashHex(algo, w) === target){ found = w; break; }
+      }
+      progressFill.style.width = Math.round((i/words.length)*100)+'%';
+      tick();
+      await new Promise(r=>setTimeout(r,0));
+    }
+  }
+
+  // ---- Brute force phase ----
+  if(methods.bruteforce && !found && !stopFlag){
+    const charset = Object.keys(charsets).filter(k=>charsets[k]).map(k=>CS_CHARS[k]).join('');
+    const minL = parseInt(minLen.value), maxL = parseInt(maxLen.value);
+    if(charset.length){
+      let totalCombos = 0;
+      for(let l=minL;l<=maxL;l++) totalCombos += Math.pow(charset.length,l);
+      let done = 0;
+      for(let l=minL; l<=maxL && !found && !stopFlag; l++){
+        const idx = new Array(l).fill(0);
+        let hasMore = true;
+        let chunkCount = 0;
+        while(hasMore && !found && !stopFlag){
+          // build candidate
+          let cand = '';
+          for(let k=0;k<l;k++) cand += charset[idx[k]];
+          attempts++; done++;
+          if(hashHex(algo, cand) === target){ found = cand; break; }
+
+          // increment odometer
+          let pos = l-1;
+          while(pos>=0){
+            idx[pos]++;
+            if(idx[pos] < charset.length) break;
+            idx[pos] = 0; pos--;
+          }
+          if(pos<0) hasMore = false;
+
+          chunkCount++;
+          if(chunkCount >= 4000){
+            chunkCount = 0;
+            progressFill.style.width = Math.round((done/totalCombos)*100)+'%';
+            tick();
+            await new Promise(r=>setTimeout(r,0));
+          }
+        }
+      }
+    }
+  }
+
+  tick();
+  progressFill.style.width = '100%';
+  startBtn.style.display='inline-block';
+  stopBtn.style.display='none';
+
+  if(found){
+    showResult('found', `Match found: <b style="color:var(--amber)">${found}</b><br>${attempts.toLocaleString()} attempts in ${((performance.now()-startTime)/1000).toFixed(2)}s`);
+  } else if(stopFlag){
+    showResult('notfound', `Stopped after ${attempts.toLocaleString()} attempts — no match yet.`);
+  } else {
+    showResult('notfound', `No match found across dictionary/brute-force space tried (${attempts.toLocaleString()} attempts).`);
+  }
+}
+
+startBtn.addEventListener('click', runCrack);
+stopBtn.addEventListener('click', ()=>{ stopFlag = true; });
+
+// Built-in common password list (public, widely-known weak passwords for education)
+const BUILTIN_WORDS = ["123456","password","123456789","12345678","12345","qwerty","abc123","football","monkey","letmein","111111","1234567","sunshine","iloveyou","1234567890","princess","admin","welcome","666666","dragon","master","hello","freedom","whatever","qazwsx","trustno1","654321","jordan23","harley","password1","1234","robert","matthew","jordan","daniel","andrew","joshua","michael","charlie","jennifer","hunter","fuckyou","2000","test","batman","trustme","biteme","secret","summer","internet","service","canada","hockey","ranger","shadow","superman","access","yankees","987654321","dallas","austin","thunder","taylor","matrix","mobilemail","mom","monitor","monopoly","montana","moon","moscow","mother","movie","mozart","music","mustang","named","nascar","nasty","canada1","carlos","charles1","fishing","flower","football1","forever","forever1","fuckoff","gateway","gators","gemini","george","giants","golden","golfer","gordon","gregory","guitar","gunner","hammer","hannah","happy","harley1","hello1","helpme","hockey1","home","horny","hotdog","hunting","iceman","iloveu","internet1","james","jason","jasper","jasmine","jeremy","jessica","john","johnny","jordan1","joseph","joshua1","junior","justin","kelly","kevin","killer","kitty","knight","ladies","lakers","letmein1","liverpool","london","love","lovely","maddog","madison","maggie","magic","marine","mario","marlboro","master1","matt","maverick","maxwell","melissa","member","mercedes","merlin","mickey","midnight","miller","mine","minute","mistress","monday","money","morgan","mountain","mouse","mustang1","mylife","natasha","nathan","naughty","ncc1701","never","newyork","nicholas","nicole","nikita","nirvana","october","officer","oliver","orange","packers","panther","paris","parker","password2","patriot1","paul","peaches","peanut","pepper","peter","phantom","phoenix","photoshop","pirate","player","please","pookie","porsche","prince","private","purple","qwerty1","qwertyui","rabbit","racing","rainbow","raiders","ranger1","rangers","rebecca","redsox","redwings","richard","rocket","rugby","rush2112","russia","samantha","sammy","samson","sandra","saturn","scooby","scooter","scorpio","scorpion","sexy","shadow1","shannon","shelby","sierra","silver","skippy","slayer","smokey","snoopy","soccer","sophie","spanky","sparky","spider","squirt","srinivas","startrek","starwars","steelers","steven","stupid","success","sunshine1","super","superman1","surfer","swimming","sydney","taylor1","tennis","testing","tester","tigers","tigger","tinman","tomcat","topgun","toyota","travis","trouble","turtle","united","vampire","victoria","viking","voodoo","voyager","walter","warrior","welcome1","whatever1","william","willie","wilson","winner","winston","winter","wizard","wolf","xavier","yamaha","zxcvbnm","zzzzzz"];
+</script>
+</body>
+</html>
