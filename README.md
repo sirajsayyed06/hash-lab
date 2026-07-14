@@ -6,10 +6,6 @@
 ![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)
 
-> Replace `<your-username>` below with your GitHub username once this repo is pushed.
-
-**Live demo:** `https://<your-username>.github.io/hash-lab/web/` *(enable GitHub Pages — see [Deploying the demo](#deploying-the-demo))*
-
 ---
 
 ## What it does
