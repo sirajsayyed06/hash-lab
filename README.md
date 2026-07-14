@@ -58,17 +58,6 @@ Run `python cli/hash_tool.py crack --help` for the full list of options (charset
 
 ---
 
-## Deploying the demo
-
-GitHub Pages can serve `web/index.html` directly, no build step required:
-
-1. Push this repo to GitHub.
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, set **Source** to `Deploy from a branch`, branch `main`, folder `/web`.
-4. Save — your demo will be live at `https://<your-username>.github.io/<repo-name>/` within a minute or two.
-
----
-
 ## Project structure
 
 ```
